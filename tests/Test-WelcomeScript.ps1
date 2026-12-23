@@ -6,6 +6,12 @@ if (-not (Test-Path -LiteralPath $scriptPath)) {
     throw 'Production script is missing: src/Start-SolutionBootstrapper.ps1'
 }
 
+$fixtureRoot = Join-Path $repositoryRoot ('tmp-welcome-' + [Guid]::NewGuid().ToString('N'))
+$null = New-Item -ItemType Directory -Path $fixtureRoot
+Copy-Item -LiteralPath $scriptPath -Destination $fixtureRoot
+$scriptPath = Join-Path $fixtureRoot 'Start-SolutionBootstrapper.ps1'
+try {
+
 $parseTokens = $null
 $parseErrors = $null
 $null = [System.Management.Automation.Language.Parser]::ParseFile(
@@ -58,7 +64,12 @@ foreach ($scenario in @('open-pipe', 'redirected-newline')) {
             $event.environment -cne 'local' -or $event.reason -cne 'input.redirected') {
             throw "${scenario}: unexpected diagnostic values."
         }
-        $timestamp = [DateTimeOffset]::Parse($event.timestamp)
+        # Newer ConvertFrom-Json versions materialize ISO timestamps as DateTime.
+        $timestamp = if ($event.timestamp -is [DateTime]) {
+            [DateTimeOffset]::new($event.timestamp)
+        } else {
+            [DateTimeOffset]::Parse($event.timestamp)
+        }
         if ($timestamp.Offset -ne [TimeSpan]::Zero -or
             $event.message -notmatch 'interactive console' -or $event.message -notmatch 'Enter') {
             throw "${scenario}: timestamp or actionable message is invalid."
@@ -75,3 +86,16 @@ foreach ($scenario in @('open-pipe', 'redirected-newline')) {
     }
 }
 Write-Output "PASS parser and redirected-input contracts on PowerShell $($PSVersionTable.PSVersion)."
+if (Test-Path -LiteralPath (Join-Path $fixtureRoot 'Start-SolutionBootstrapper.log')) {
+    throw 'Default invocation unexpectedly created a log.'
+}
+Write-Output 'PASS default failure paths create no log in isolated script directory.'
+}
+finally {
+    $resolvedFixture = [IO.Path]::GetFullPath($fixtureRoot)
+    $workspacePrefix = [IO.Path]::GetFullPath($repositoryRoot).TrimEnd('\') + '\'
+    if (-not $resolvedFixture.StartsWith($workspacePrefix, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Refusing cleanup outside workspace.'
+    }
+    Remove-Item -LiteralPath $resolvedFixture -Recurse -Force
+}

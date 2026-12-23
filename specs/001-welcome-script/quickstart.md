@@ -33,6 +33,6 @@ If Windows PowerShell ISE is available, invoke the script from its console pane 
 
 ## Review and Record Evidence
 
-Review code for no file/configuration changes, external calls, evaluated input, execution-policy changes, busy-loop polling or hidden follow-up actions. Verify the licence matches LICENSE and the organisation URL is https://github.com/onyx-open-labs. Check keyboard-only use and readability without color; the prose must convey meaning even when the decorative art is not useful to a screen reader.
+Review code for no file changes with logging disabled, no configuration changes, external calls, evaluated input, execution-policy changes, busy-loop polling or hidden follow-up actions. Optional file logging is covered by the [logging quickstart](../002-console-logging/quickstart.md). Verify the licence matches LICENSE and the organisation URL is https://github.com/onyx-open-labs. Check keyboard-only use and readability without color; the prose must convey meaning even when the decorative art is not useful to a screen reader.
 
 Record runtime version, host, command, observed result, timing and skipped/blocked checks. Confirm no raw input or sensitive exception details appear in diagnostics. A missing runtime or unavailable interactive terminal is a verification limitation to report, not a passed check. No automated test framework or coverage quota is required for this feature.

@@ -113,3 +113,17 @@ PowerShell 7/VS Code confirmation still requires the user's environment.
 Reference: https://github.com/PowerShell/PowerShell/issues/14127
 
 User confirmation: the exact EOF comparison fix resolved the VS Code integrated terminal failure. This is user-reported confirmation; local PowerShell 7 automated checks and ISE-specific acceptance remain unverified.
+
+## Retest with PowerShell 7 installed — 2026-12-23
+
+The welcome and logging harnesses now pass on both Windows PowerShell
+5.1.26100.10248 and PowerShell 7.6.6 (all four quickstart commands exit 0).
+A test-only timestamp compatibility correction was required for PowerShell 7's
+DateTime JSON conversion; production behavior was unchanged. Real PowerShell 7
+ConsoleHost input remained paused for more than 30 seconds and while text was typed
+without Enter; Enter returned normally with a caller marker. A separate enabled
+-File run accepted empty Enter and exited 0. See the detailed timings, logging
+inspection and remaining terminal/host limits in
+[the logging retest record](../002-console-logging/validation.md#retest-with-powershell-7-installed--2026-12-23).
+This supersedes earlier statements that PowerShell 7 was unavailable, without
+claiming the unexecuted ISE/VS Code or complete PowerShell 7 terminal matrix passed.
