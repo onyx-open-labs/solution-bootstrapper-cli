@@ -11,3 +11,11 @@
 
 # Built Visual Studio Code extensions
 *.vsix
+
+# Machine-local and temporary files
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.idea/
+specs/**/.spec-context.json
