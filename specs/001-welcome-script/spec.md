@@ -40,7 +40,7 @@ As a user launching the Solution Bootstrapper, I want to see its welcome message
 - **FR-002**: The script MUST display a separate instruction identifying Enter as the action that acknowledges the greeting and exits.
 - **FR-003**: After displaying the greeting, the script MUST wait without an automatic timeout until Enter is submitted or the user explicitly cancels.
 - **FR-004**: Submitting Enter, with or without preceding text, MUST finish successfully without further actions or closing an existing terminal session.
-- **FR-005**: The interaction MUST NOT create or modify files, change system configuration, install software, or contact external services.
+- **FR-005**: With logging disabled, the interaction MUST NOT create or modify files. It MUST NOT change system configuration, install software, or contact external services. Optional logging is specified by [Console Logging](../002-console-logging/spec.md).
 - **FR-006**: If acknowledgement cannot be read because interactive input is unavailable or ends, the script MUST display a readable failure and finish unsuccessfully.
 - **FR-007**: Each launch MUST display the following ASCII header once before the welcome message, preserving its characters, leading spaces, and line breaks.
 - **FR-008**: Each launch MUST display the publisher subheading below as plain text immediately after the ASCII header and before the welcome message. It MUST identify Onyx Open Labs as the publisher, reference the MIT License and repository LICENSE file, and show the full GitHub organisation URL. Displaying the URL MUST NOT automatically open a browser or make a network request.
@@ -64,7 +64,7 @@ then "Press Enter to exit.". Blank lines separate these elements without changin
 
 ```text
 Onyx Open Labs Solution Bootstrapper
-Version: 0.1.0
+Version: 0.3.0
 
 Published by Onyx Open Labs | MIT License (see LICENSE)
 GitHub: https://github.com/onyx-open-labs

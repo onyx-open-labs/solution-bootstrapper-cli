@@ -19,3 +19,7 @@ Thumbs.db
 *.swp
 .idea/
 specs/**/.spec-context.json
+
+# Opt-in local debugging history
+/src/Start-SolutionBootstrapper.log
+/src/Start-SolutionBootstrapper.txt.log
