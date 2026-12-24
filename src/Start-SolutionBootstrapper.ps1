@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Displays the Onyx Open Labs welcome screen and waits for Enter.
+Displays the Onyx Open Labs welcome and offers to initialize repository folders.
 .PARAMETER EnableLogging
 Appends console interactions to Start-SolutionBootstrapper.log beside this script.
 Disabled by default. Do not enter secrets in free text when recording is enabled.
@@ -107,6 +107,7 @@ function Write-SingleConsoleLogRecord {
             'bootstrapper.session.completed' { 'Console logging session completed.' }
             'bootstrapper.console.input' { 'Console input submitted.' }
             'bootstrapper.input.failed' { 'Unable to read console acknowledgement.' }
+            'bootstrapper.scaffold.failed' { 'Unable to initialize standard repository folders.' }
             default { 'Console output displayed.' }
         }
         $record = [ordered]@{
@@ -140,6 +141,7 @@ function Write-SingleConsoleLogRecord {
                 'bootstrapper.session.started' { 'Solution Bootstrapper started.' }
                 'bootstrapper.session.completed' { 'Solution Bootstrapper completed.' }
                 'bootstrapper.input.failed' { $eventMessage }
+                'bootstrapper.scaffold.failed' { $eventMessage }
                 default {
                     if ($Type -in @('input', 'output')) { $record.content }
                     else { $eventMessage }
@@ -172,13 +174,119 @@ function Write-BootstrapperOutput {
     Write-Output $Content
 }
 
+function Stop-Bootstrapper {
+    param([string]$Message, [string]$EventName, [string]$Reason)
+
+    $diagnostic = [ordered]@{
+        timestamp = [DateTime]::UtcNow.ToString('o')
+        level = 'Error'
+        message = $Message
+        'event.name' = $EventName
+        'service.name' = 'solution-bootstrapper-cli'
+        environment = 'local'
+    }
+    if ($Reason) { $diagnostic.reason = $Reason }
+    $diagnosticJson = $diagnostic | ConvertTo-Json -Compress
+    Write-ConsoleLogRecord -State $logState -EventName $EventName -Type 'output' -Stream 'stderr' -Level 'Error' -Reason $Reason -Content $diagnosticJson
+    [Console]::Error.WriteLine($diagnosticJson)
+    Write-ConsoleLogRecord -State $logState -EventName 'bootstrapper.console.output' -Type 'output' -Stream 'stderr' -Level 'Error' -Content $Message
+    # Terminate this script without terminating the calling PowerShell process.
+    throw $Message
+}
+
+function Get-ScaffoldPathAttributes {
+    param([string]$Path)
+
+    try { [IO.File]::GetAttributes($Path) }
+    catch [IO.FileNotFoundException] { $null }
+    catch [IO.DirectoryNotFoundException] { $null }
+}
+
+function Initialize-RepositoryFolders {
+    param([System.Management.Automation.PathInfo]$Location)
+
+    if ($Location.Provider.Name -ne 'FileSystem') {
+        throw [InvalidOperationException]::new('Repository scaffolding requires a filesystem location.')
+    }
+
+    $root = $Location.ProviderPath
+    $directories = @(
+        '.github', '.github/workflows', 'docs', 'docs/architecture', 'docs/design',
+        'docs/decisions', 'docs/operations', 'docs/api', 'docs/standards', 'src', 'tests', 'build', 'deploy'
+    )
+    $guide = 'docs/repository-structure.md'
+    $guideExists = $false
+    foreach ($relativePath in ($directories + $guide)) {
+        $path = [IO.Path]::Combine($root, $relativePath)
+        $attributes = Get-ScaffoldPathAttributes -Path $path
+        if ($null -eq $attributes) { continue }
+
+        $isDirectory = [bool]($attributes -band [IO.FileAttributes]::Directory)
+        $shouldBeDirectory = $relativePath -ne $guide
+        if (($attributes -band [IO.FileAttributes]::ReparsePoint) -or $isDirectory -ne $shouldBeDirectory) {
+            throw [IO.IOException]::new('A scaffold path conflicts with an existing item.')
+        }
+        if (-not $shouldBeDirectory) { $guideExists = $true }
+    }
+
+    foreach ($directory in $directories) {
+        $null = [IO.Directory]::CreateDirectory([IO.Path]::Combine($root, $directory))
+    }
+    if ($guideExists) { return }
+
+    $content = @'
+# Standard .NET repository structure
+
+The common folders keep source, tests, documentation, automation, and delivery assets in predictable places.
+
+## Common folders
+
+- `.github/` holds GitHub-specific repository automation.
+- `.github/workflows/` holds workflow definitions for build, test, and release automation.
+- `docs/` holds technical documentation and handover material.
+- `docs/architecture/` holds system views, integration diagrams, and architecture overviews.
+- `docs/design/` holds detailed technical designs.
+- `docs/decisions/` holds architecture decision records.
+- `docs/operations/` holds support, deployment, recovery, and handover guidance.
+- `docs/api/` holds API and interface documentation.
+- `docs/standards/` holds applicable engineering standards.
+- `src/` holds production projects. Give each project a folder named for its project and assembly.
+- `tests/` holds automated test projects. Mirror production project names where practical.
+- `build/` holds shared local and CI scripts for building, testing, packaging, and publishing.
+- `deploy/` holds deployment definitions, release assets, and environment configuration without secrets.
+
+## Optional folders
+
+- `.github/actions/` holds reusable composite actions where needed.
+- `deploy/docker/`, `deploy/bicep/`, `deploy/scripts/`, and `deploy/environments/` hold container definitions, infrastructure templates, deployment commands, and environment settings. Use `deploy/installers/` for applicable desktop packaging.
+- `.agents/skills/` and `.codex/` hold optional repository-scoped skills and Codex configuration.
+- `.specify/` and `specs/` hold optional Spec Kit configuration and feature artifacts. Retain the structure produced by the installed tooling.
+
+A simple solution can start with one production project and one test project. Add separate domain, application, infrastructure, or host projects when their responsibilities justify separate boundaries. Choose project subfolders once the application type and architecture are known.
+
+Source standard: [Standard .NET Repository Structure](https://onyxdigital.atlassian.net/wiki/x/C4C6m).
+'@
+    $guidePath = [IO.Path]::Combine($root, $guide)
+    $bytes = [Text.Encoding]::UTF8.GetBytes($content + [Environment]::NewLine)
+    $stream = [IO.File]::Open($guidePath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+    try {
+        try { $stream.Write($bytes, 0, $bytes.Length) }
+        finally { $stream.Dispose() }
+    }
+    catch {
+        # CreateNew succeeded, so this is the guide created by this run.
+        [IO.File]::Delete($guidePath)
+        throw
+    }
+}
+
 $logState = @(
     New-ConsoleLogState -Enabled ([bool]$EnableLogging) -Directory $PSScriptRoot
     New-ConsoleLogState -Enabled ([bool]$EnableTextLogging) -Directory $PSScriptRoot -Text
 )
 Write-ConsoleLogRecord -State $logState -EventName 'bootstrapper.session.started'
 
-$appVersion = '0.3.0'
+$appVersion = '0.4.0'
 
 # Literal text preserves the banner's backtick and leading spaces.
 $banner = @'
@@ -201,7 +309,7 @@ Write-BootstrapperOutput '------------------------------------------------------
 Write-BootstrapperOutput ''
 Write-BootstrapperOutput 'Welcome to Onyx Open Labs Solution Bootstrapper'
 Write-BootstrapperOutput ''
-Write-BootstrapperOutput 'Press Enter to exit.'
+Write-BootstrapperOutput 'Initialize the standard repository folders in the current directory? [y/N]'
 
 $failureReason = $null
 if ($Host.Name -notin @('ConsoleHost', 'Visual Studio Code Host')) {
@@ -239,22 +347,17 @@ else {
 }
 
 if ($failureReason) {
-    $message = 'Unable to read acknowledgement. Run in an interactive console and press Enter to exit.'
-    $diagnostic = [ordered]@{
-        timestamp = [DateTime]::UtcNow.ToString('o')
-        level = 'Error'
-        message = $message
-        'event.name' = 'bootstrapper.input.failed'
-        'service.name' = 'solution-bootstrapper-cli'
-        environment = 'local'
-        reason = $failureReason
+    Stop-Bootstrapper -EventName 'bootstrapper.input.failed' -Reason $failureReason `
+        -Message 'Unable to read acknowledgement. Run in an interactive console and press Enter to exit.'
+}
+
+if (([string]$acknowledgement).Trim() -in @('y', 'yes')) {
+    try { Initialize-RepositoryFolders -Location (Get-Location) }
+    catch {
+        Stop-Bootstrapper -EventName 'bootstrapper.scaffold.failed' `
+            -Message 'Unable to initialize standard repository folders. Use a writable filesystem directory and check for files or links in scaffold paths before retrying.'
     }
-    $diagnosticJson = $diagnostic | ConvertTo-Json -Compress
-    Write-ConsoleLogRecord -State $logState -EventName 'bootstrapper.input.failed' -Type 'output' -Stream 'stderr' -Level 'Error' -Reason $failureReason -Content $diagnosticJson
-    [Console]::Error.WriteLine($diagnosticJson)
-    Write-ConsoleLogRecord -State $logState -EventName 'bootstrapper.console.output' -Type 'output' -Stream 'stderr' -Level 'Error' -Content $message
-    # Terminate this script without terminating the calling PowerShell process.
-    throw $message
+    Write-BootstrapperOutput 'Repository folders are ready. See docs/repository-structure.md.'
 }
 
 Write-ConsoleLogRecord -State $logState -EventName 'bootstrapper.session.completed' -Outcome 'completed'

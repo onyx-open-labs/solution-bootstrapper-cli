@@ -16,7 +16,8 @@ if (-not ('ConsoleLoggingHost' -as [type])) {
 }
 
 function Invoke-TestSession {
-    param([string]$InputText = '', [string]$Mode = 'enabled', [bool]$Cancel = $false, [Action]$OnRead, [Nullable[bool]]$TextLogging)
+    param([string]$InputText = '', [string]$Mode = 'enabled', [bool]$Cancel = $false, [Action]$OnRead, [Nullable[bool]]$TextLogging,
+        [string]$TargetDirectory = (Get-Location).Path)
     $testHost = New-Object ConsoleLoggingHost
     $testHost.TestUI.Input = $InputText
     $testHost.TestUI.Cancel = $Cancel
@@ -27,7 +28,7 @@ function Invoke-TestSession {
     $originalStderr = [Console]::Error
     try {
         $runspace.Open()
-        $null = $runspace.SessionStateProxy.Path.SetLocation((Get-Location).Path)
+        $null = $runspace.SessionStateProxy.Path.SetLocation([WildcardPattern]::Escape($TargetDirectory))
         # Logging degradation must stay recoverable under strict caller preferences.
         $runspace.SessionStateProxy.SetVariable('WarningPreference', 'Stop')
         $runspace.SessionStateProxy.SetVariable('ErrorActionPreference', 'Stop')
@@ -60,11 +61,12 @@ function Read-TestEvents {
 
 function Assert-CompleteSession($Events) {
     $expectedOutput = @(
-        '', 'Onyx Open Labs Solution Bootstrapper', 'Version: 0.3.0', '',
+        '', 'Onyx Open Labs Solution Bootstrapper', 'Version: 0.4.0', '',
         'Published by Onyx Open Labs | MIT License (see LICENSE)',
         'GitHub: https://github.com/onyx-open-labs',
         '------------------------------------------------------------------------', '',
-        'Welcome to Onyx Open Labs Solution Bootstrapper', '', 'Press Enter to exit.'
+        'Welcome to Onyx Open Labs Solution Bootstrapper', '',
+        'Initialize the standard repository folders in the current directory? [y/N]'
     )
     Assert-True ($Events.Count -eq 14) 'Success must contain exactly 14 events.'
     Assert-True ($Events[0].'event.name' -ceq 'bootstrapper.session.started' -and $Events[0].type -ceq 'session') 'Start must precede display.'
@@ -466,6 +468,78 @@ try {
     Write-Output 'PASS US3: real directory/lock failure, storage recovery mid-run, one warning, next-run success.'
 
     Remove-Item -LiteralPath $logPath
+    $scaffoldTarget = Join-Path $fixtureRoot 'scaffold [with spaces]'
+    $null = New-Item -Path $scaffoldTarget -ItemType Directory
+    $scaffold = Invoke-TestSession -InputText ' YeS ' -Mode omitted -TargetDirectory $scaffoldTarget
+    Assert-True (-not $scaffold.Failed -and $scaffold.Output[-1] -like '*docs/repository-structure.md*') 'Confirmed scaffold did not report success.'
+    $expectedDirectories = @('.github', '.github/workflows', 'docs', 'docs/architecture', 'docs/design',
+        'docs/decisions', 'docs/operations', 'docs/api', 'docs/standards', 'src', 'tests', 'build', 'deploy')
+    $actualDirectories = @(Get-ChildItem -LiteralPath $scaffoldTarget -Directory -Recurse -Force | ForEach-Object {
+        $_.FullName.Substring($scaffoldTarget.Length + 1).Replace('\', '/')
+    })
+    Assert-True (-not (Compare-Object -ReferenceObject $expectedDirectories -DifferenceObject $actualDirectories)) 'Confirmed scaffold directory tree differs.'
+    $guidePath = Join-Path $scaffoldTarget 'docs/repository-structure.md'
+    $createdFiles = @(Get-ChildItem -LiteralPath $scaffoldTarget -File -Recurse -Force)
+    Assert-True ($createdFiles.Count -eq 1 -and $createdFiles[0].FullName -eq (Get-Item -LiteralPath $guidePath).FullName) 'Scaffold produced files other than the Markdown guide.'
+    $guide = Get-Content -LiteralPath $guidePath -Raw
+    foreach ($folder in $expectedDirectories) {
+        Assert-True ($guide.Contains(('- `{0}/`' -f $folder))) "Guide omits the purpose of $folder."
+    }
+    Assert-True ($guide.Contains('https://onyxdigital.atlassian.net/wiki/x/C4C6m')) 'Guide omits the repository standard.'
+    Write-Output 'PASS confirmed scaffold creates the exact tree and one source-linked guide.'
+
+    $declineTarget = Join-Path $fixtureRoot 'decline'
+    $null = New-Item -Path $declineTarget -ItemType Directory
+    foreach ($response in @('', 'n', 'unexpected text')) {
+        $declined = Invoke-TestSession -InputText $response -Mode omitted -TargetDirectory $declineTarget
+        Assert-True (-not $declined.Failed) 'Declining should complete normally.'
+    }
+    $cancelledScaffold = Invoke-TestSession -InputText 'yes' -Cancel $true -Mode omitted -TargetDirectory $declineTarget
+    Assert-True ($cancelledScaffold.Failed -and -not (Get-ChildItem -LiteralPath $declineTarget -Force)) 'Decline or cancellation triggered scaffolding.'
+    [IO.File]::WriteAllText($guidePath, 'Existing guide bytes')
+    $originalGuideTime = (Get-Item -LiteralPath $guidePath).LastWriteTimeUtc
+    $rootMarker = Join-Path $scaffoldTarget 'README.md'
+    [IO.File]::WriteAllText($rootMarker, 'Existing root file')
+    [IO.Directory]::Delete((Join-Path $scaffoldTarget 'docs/design'))
+    $repeated = Invoke-TestSession -InputText 'y' -Mode omitted -TargetDirectory $scaffoldTarget
+    Assert-True (-not $repeated.Failed -and (Test-Path -LiteralPath (Join-Path $scaffoldTarget 'docs/design') -PathType Container)) 'Repeat did not restore the missing directory.'
+    Assert-True ([IO.File]::ReadAllText($guidePath) -ceq 'Existing guide bytes' -and
+        (Get-Item -LiteralPath $guidePath).LastWriteTimeUtc -eq $originalGuideTime -and
+        [IO.File]::ReadAllText($rootMarker) -ceq 'Existing root file') 'Repeat modified an existing file.'
+    Assert-True (@(Get-ChildItem -LiteralPath $scaffoldTarget -File -Recurse -Force).Count -eq 2) 'Repeat added an unexpected file.'
+    Write-Output 'PASS declined and cancelled scaffolds are empty, and repeated confirmation preserves files.'
+
+    $conflictTarget = Join-Path $fixtureRoot 'conflict'
+    $null = New-Item -Path $conflictTarget -ItemType Directory
+    $blockingFile = Join-Path $conflictTarget 'tests'
+    [IO.File]::WriteAllText($blockingFile, 'Existing file')
+    $blocked = Invoke-TestSession -InputText 'yes' -TargetDirectory $conflictTarget
+    $diagnostic = @($blocked.Stderr -split '\r?\n' | Where-Object { $_.StartsWith('{') } | ConvertFrom-Json)
+    Assert-True ($blocked.Failed -and $diagnostic.Count -eq 1 -and
+        $diagnostic[0].'event.name' -ceq 'bootstrapper.scaffold.failed' -and $diagnostic[0].level -ceq 'Error' -and
+        -not $blocked.Stderr.Contains($fixtureRoot)) 'Blocked scaffold did not report a safe failure.'
+    $conflictEvents = @(Read-TestEvents)
+    Assert-True (@($conflictEvents | Where-Object { $_.'event.name' -eq 'bootstrapper.scaffold.failed' }).Count -eq 1 -and
+        $conflictEvents[-1].level -ceq 'Error' -and
+        @($conflictEvents | Where-Object { $_.'event.name' -eq 'bootstrapper.session.completed' }).Count -eq 0) 'Blocked scaffold logged a completion or missed its error event.'
+    Assert-True ([IO.File]::ReadAllText($blockingFile) -ceq 'Existing file' -and
+        @(Get-ChildItem -LiteralPath $conflictTarget -Force).Count -eq 1) 'A known conflict partially initialized the target.'
+    Remove-Item -LiteralPath $logPath
+
+    $junctionTarget = Join-Path $fixtureRoot 'linked'
+    $junctionDestination = Join-Path $fixtureRoot 'outside-linked-target'
+    $null = New-Item -Path $junctionTarget, $junctionDestination -ItemType Directory
+    $junction = Join-Path $junctionTarget 'docs'
+    $null = New-Item -ItemType Junction -Path $junction -Target $junctionDestination
+    try {
+        $linked = Invoke-TestSession -InputText 'y' -Mode omitted -TargetDirectory $junctionTarget
+        Assert-True ($linked.Failed -and $linked.Stderr.Contains('bootstrapper.scaffold.failed') -and
+            @(Get-ChildItem -LiteralPath $junctionTarget -Force).Count -eq 1 -and
+            -not (Get-ChildItem -LiteralPath $junctionDestination -Force)) 'A linked scaffold path allowed writes.'
+    }
+    finally { [IO.Directory]::Delete($junction) }
+    Write-Output 'PASS conflicting and linked paths fail safely before writing.'
+
     $omitted = Invoke-TestProcess
     Assert-True ($omitted.ExitCode -ne 0 -and -not (Test-Path -LiteralPath $logPath)) 'Default redirected run changed failure or created a log.'
     $unknown = Invoke-TestProcess -Arguments '-UnrecognizedOption'

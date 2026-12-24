@@ -62,3 +62,12 @@ and schema. Text uses local time in the computer's configured time zone, readabl
 content. The same local retention, privacy and append rules apply. No dependencies,
 migration, networking or access-control changes are needed. See the logging contract
 and validation record for behavior and evidence.
+
+## Repository folder initialization (0.4.0)
+
+A single host-aware read now accepts `y` or `yes` to scaffold the current filesystem directory.
+The script keeps its offline, single-file layout and creates the common directories and one
+Markdown guide under `docs/`. Preflight detects path conflicts, and exclusive guide creation
+preserves existing files. If a later operation fails, remaining folders can be added on retry.
+See the [scaffold contract](../../specs/003-scaffold-folders/contracts/scaffold.md) and
+[verification record](../../specs/003-scaffold-folders/validation.md).

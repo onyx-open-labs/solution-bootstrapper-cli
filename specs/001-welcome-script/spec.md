@@ -8,6 +8,8 @@
 
 **Input**: User description: 'Build a powershell script that opens and pauses with message "Welcome to Onyx Open Labs Solution Bootstrapper".'
 
+The [scaffold feature](../003-scaffold-folders/spec.md) supersedes the original prompt and adds an affirmative path. The publisher fixture below reflects the current version.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Read and Dismiss the Welcome Message (Priority: P1)
@@ -64,7 +66,7 @@ then "Press Enter to exit.". Blank lines separate these elements without changin
 
 ```text
 Onyx Open Labs Solution Bootstrapper
-Version: 0.3.0
+Version: 0.4.0
 
 Published by Onyx Open Labs | MIT License (see LICENSE)
 GitHub: https://github.com/onyx-open-labs

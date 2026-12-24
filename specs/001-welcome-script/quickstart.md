@@ -1,6 +1,6 @@
 # Quickstart Validation: Welcome Script
 
-The source and validation scripts are implemented. See [validation.md](validation.md) for executed checks and remaining runtime/host limitations.
+See [welcome validation](validation.md) for historical checks and [scaffold validation](../003-scaffold-folders/validation.md) for the current prompt and runtime results.
 
 ## Prerequisites
 
@@ -25,6 +25,8 @@ In each supported runtime run:
 
 Verify [console contract](contracts/console.md) display text and order against [spec.md](spec.md). Wait 30 seconds without input: the script must remain paused. Type text without Enter: it must remain paused. Press Enter: it must finish within one second and leave the shell usable. Repeat with immediate empty Enter, then repeat again to confirm a fresh interaction with one header and greeting each time.
 
+Use a disposable filesystem directory for an affirmative check. Invoke the script by its full path, enter `yes`, and confirm that the listed folders and `docs/repository-structure.md` exist. A separate `-File` process should exit 0. A new empty target is suitable for a separate decline or cancellation check.
+
 In a separate run, cancel with Ctrl+C and verify no bootstrap operation occurs and the existing shell remains usable. In a separate -File launch, verify normal acknowledgement exits 0. Do not use dot-sourcing for these checks.
 
 ## Unsupported-Host Acceptance
@@ -33,6 +35,6 @@ If Windows PowerShell ISE is available, invoke the script from its console pane 
 
 ## Review and Record Evidence
 
-Review code for no file changes with logging disabled, no configuration changes, external calls, evaluated input, execution-policy changes, busy-loop polling or hidden follow-up actions. Optional file logging is covered by the [logging quickstart](../002-console-logging/quickstart.md). Verify the licence matches LICENSE and the organisation URL is https://github.com/onyx-open-labs. Check keyboard-only use and readability without color; the prose must convey meaning even when the decorative art is not useful to a screen reader.
+Verify that declining or cancelling with logging disabled leaves the target untouched. Review the affirmative changes against the [scaffold contract](../003-scaffold-folders/contracts/scaffold.md). Check for configuration changes, external calls, evaluated input, execution-policy changes, and polling. Optional file logging is covered by the [logging quickstart](../002-console-logging/quickstart.md). Verify the licence matches LICENSE and the organisation URL is https://github.com/onyx-open-labs. Check keyboard-only use and readability without color.
 
 Record runtime version, host, command, observed result, timing and skipped/blocked checks. Confirm no raw input or sensitive exception details appear in diagnostics. A missing runtime or unavailable interactive terminal is a verification limitation to report, not a passed check. No automated test framework or coverage quota is required for this feature.
