@@ -1,6 +1,7 @@
 # Quickstart Validation: Welcome Script
 
 See [welcome validation](validation.md) for historical checks and [scaffold validation](../003-scaffold-folders/validation.md) for the current prompt and runtime results.
+See [the 0.4.0 User Guide terminal walkthrough](../004-user-docs-wiki/quickstart.md#implementation-evidence) for the keyboard-driven documentation checks.
 
 ## Prerequisites
 

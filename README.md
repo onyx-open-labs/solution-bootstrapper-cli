@@ -10,6 +10,9 @@ folders in the current working directory.
 
 ## Run
 
+See the [User Guide](https://github.com/onyx-open-labs/solution-bootstrapper-cli/wiki/User-Guide)
+for help choosing a target directory, troubleshooting a run, and managing diagnostic logs.
+
 Use an interactive Windows console or the VS Code PowerShell extension terminal with Windows PowerShell 5.1 or PowerShell 7.
 Both automated harnesses have passed on Windows PowerShell 5.1 and PowerShell 7.
 See the [validation record](specs/002-console-logging/validation.md) for terminal checks
