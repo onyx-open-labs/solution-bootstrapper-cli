@@ -1,0 +1,19 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "967aff66079b98296a132438d4124bb4d178965e",
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "initial-version": "1.0.0",
+      "include-component-in-tag": false,
+      "extra-files": [
+        { "type": "generic", "path": "src/Start-SolutionBootstrapper.ps1" },
+        { "type": "generic", "path": "README.md" },
+        { "type": "generic", "path": "docs/user-guide.md" },
+        { "type": "generic", "path": "specs/001-welcome-script/contracts/console.md" },
+        { "type": "generic", "path": "specs/001-welcome-script/spec.md" },
+        { "type": "generic", "path": "tests/Test-ConsoleLogging.ps1" }
+      ]
+    }
+  }
+}

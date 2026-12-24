@@ -286,7 +286,7 @@ $logState = @(
 )
 Write-ConsoleLogRecord -State $logState -EventName 'bootstrapper.session.started'
 
-$appVersion = '0.4.0'
+$appVersion = '1.0.0' # x-release-please-version
 
 # Literal text preserves the banner's backtick and leading spaces.
 $banner = @'

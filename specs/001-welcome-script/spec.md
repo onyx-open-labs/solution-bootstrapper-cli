@@ -64,13 +64,17 @@ then "Press Enter to exit.". Blank lines separate these elements without changin
 
 ### Publisher Subheading
 
+<!-- x-release-please-start-version -->
+
 ```text
 Onyx Open Labs Solution Bootstrapper
-Version: 0.4.0
+Version: 1.0.0
 
 Published by Onyx Open Labs | MIT License (see LICENSE)
 GitHub: https://github.com/onyx-open-labs
 ```
+
+<!-- x-release-please-end -->
 
 The licence reference is based on the repository's [LICENSE](../../LICENSE); the GitHub URL
 is the Onyx Open Labs organisation page selected by the user.

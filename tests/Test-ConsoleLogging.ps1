@@ -61,7 +61,7 @@ function Read-TestEvents {
 
 function Assert-CompleteSession($Events) {
     $expectedOutput = @(
-        '', 'Onyx Open Labs Solution Bootstrapper', 'Version: 0.4.0', '',
+        '', 'Onyx Open Labs Solution Bootstrapper', 'Version: 1.0.0', '', # x-release-please-version
         'Published by Onyx Open Labs | MIT License (see LICENSE)',
         'GitHub: https://github.com/onyx-open-labs',
         '------------------------------------------------------------------------', '',

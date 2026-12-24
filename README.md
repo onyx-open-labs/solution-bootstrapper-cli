@@ -2,7 +2,7 @@
 A command-line tool for bootstrapping solutions.
 
 Published by Onyx Open Labs under the [MIT License](LICENSE).
-Current app version: **0.4.0** (semantic versioning; independent of engineering standards versions).
+Current app version: **1.0.0** ([changelog](CHANGELOG.md)). <!-- x-release-please-version -->
 [Onyx Open Labs on GitHub](https://github.com/onyx-open-labs).
 
 The bootstrapper displays the Onyx welcome and offers to create the standard repository
@@ -10,8 +10,9 @@ folders in the current working directory.
 
 ## Run
 
-See the [User Guide](https://github.com/onyx-open-labs/solution-bootstrapper-cli/wiki/User-Guide)
-for help choosing a target directory, troubleshooting a run, and managing diagnostic logs.
+See the [repository user guide](docs/user-guide.md) for help choosing a target directory,
+troubleshooting a run, and managing diagnostic logs. The GitHub Wiki [User Guide](https://github.com/onyx-open-labs/solution-bootstrapper-cli/wiki/User-Guide)
+currently identifies the 0.4.0 source revision.
 
 Use an interactive Windows console or the VS Code PowerShell extension terminal with Windows PowerShell 5.1 or PowerShell 7.
 Both automated harnesses have passed on Windows PowerShell 5.1 and PowerShell 7.
@@ -125,5 +126,5 @@ and engineering guidance in `docs/standards/`. Read [AGENTS.md](AGENTS.md) and t
 focused and include relevant verification. Ownership and maintenance: Onyx Open Labs.
 For development stages with automatic Codex model selection, use the
 [Onyx workflow runner](.specify/workflows/onyx-development/README.md).
-There are no hosted services or deployment steps for this feature; publishing and release
-packaging are outside its scope. Keep LICENSE with redistributed source.
+See [release automation](docs/operations/releases.md) for the GitHub release process.
+Keep LICENSE with redistributed source.

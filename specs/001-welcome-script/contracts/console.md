@@ -2,14 +2,14 @@
 
 ## Entry Point and Support
 
-Entry point: src/Start-SolutionBootstrapper.ps1, invoked normally with the call operator or a separate PowerShell process using -NoProfile -File. No application arguments or configuration are required. Optional `-EnableLogging` is defined in the [logging contract](../../002-console-logging/contracts/console-logging.md). Dot-sourcing is not a supported invocation.
+Entry point: src/Start-SolutionBootstrapper.ps1, invoked normally with the call operator or a separate PowerShell process using -NoProfile -File. No application arguments or configuration are required. `-EnableLogging` and `-EnableTextLogging` are optional and defined in the [logging contract](../../002-console-logging/contracts/console-logging.md). Dot-sourcing is not a supported invocation.
 
 Supported environment: Windows console terminals and the VS Code PowerShell extension host using Windows PowerShell 5.1 or PowerShell 7. Do not modify execution policy. Hosts without usable console input and redirected stdin fail promptly, even when a redirected stream contains a newline. These input conditions define eligibility; detecting every noninteractive invocation flag is not promised.
 
 ## Display and Interaction
 
 1. Output the six ASCII header lines from [spec.md](../spec.md) without interpolation or character changes.
-2. Output a blank line, then the exact subheading from that specification: Onyx Open Labs Solution Bootstrapper, Version: 0.3.0, a blank line, publisher/licence, and GitHub URL.
+2. Output a blank line, then the exact subheading from that specification, including `Version: 1.0.0`, a blank line, publisher/licence, and GitHub URL. <!-- x-release-please-version -->
 3. Immediately after the GitHub URL, output a horizontal rule of 72 hyphens with no intervening blank line, then a blank line and the exact welcome message on its own line.
 4. Output a blank line, then `Initialize the standard repository folders in the current directory? [y/N]`.
 5. For supported input, wait for a line terminator. Empty Enter exits. Affirmative responses run the [scaffold](../../003-scaffold-folders/contracts/scaffold.md). Other text followed by Enter exits. Text without Enter leaves the script paused.

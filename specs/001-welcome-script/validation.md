@@ -127,3 +127,18 @@ inspection and remaining terminal/host limits in
 [the logging retest record](../002-console-logging/validation.md#retest-with-powershell-7-installed--2026-12-23).
 This supersedes earlier statements that PowerShell 7 was unavailable, without
 claiming the unexecuted ISE/VS Code or complete PowerShell 7 terminal matrix passed.
+
+## 1.0.0 release preparation
+
+Both `Test-WelcomeScript.ps1` and `Test-ConsoleLogging.ps1` exited 0 when run
+with `-NoProfile -File` on Windows PowerShell 5.1.26100.10248 and PowerShell 7.6.11.
+The welcome harness matched the 1.0.0 display and prompt and verified that both
+redirected-input cases failed safely within 1.5 seconds on each runtime. The
+logging harness covered creation, preservation and scaffold failure recovery.
+
+In Windows pseudo-console sessions on both runtimes, `ConsoleHost` ran
+`& .\src\Start-SolutionBootstrapper.ps1` from the repository root. Each displayed
+`Version: 1.0.0`, reached the initialization prompt and returned to the caller
+after empty Enter. Both wrapper processes exited 0. This terminal smoke check
+covers the version, prompt and default exit. The full interactive matrix and
+the VS Code and ISE hosts were unverified for 1.0.0.

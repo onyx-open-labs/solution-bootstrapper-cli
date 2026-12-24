@@ -1,6 +1,6 @@
-This guide covers Solution Bootstrapper **0.4.0**. Download or inspect the script at
-the [source revision for version 0.4.0](https://github.com/onyx-open-labs/solution-bootstrapper-cli/blob/450aec37728ccd96ee63623a7da2be9990c8329a/src/Start-SolutionBootstrapper.ps1).
-The welcome displays the app version when you run it.
+This guide covers Solution Bootstrapper **1.0.0**. <!-- x-release-please-version -->
+Use the [bootstrapper script](../src/Start-SolutionBootstrapper.ps1) from the same
+checkout as this guide. The welcome displays the version when you run it.
 
 ## Run the bootstrapper
 
