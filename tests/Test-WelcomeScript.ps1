@@ -12,6 +12,9 @@ Copy-Item -LiteralPath $scriptPath -Destination $fixtureRoot
 $scriptPath = Join-Path $fixtureRoot 'Start-SolutionBootstrapper.ps1'
 try {
 
+$targetDirectory = Join-Path $fixtureRoot 'target'
+$null = New-Item -ItemType Directory -Path $targetDirectory
+
 $parseTokens = $null
 $parseErrors = $null
 $null = [System.Management.Automation.Language.Parser]::ParseFile(
@@ -24,13 +27,15 @@ if ($displayBlocks.Count -ne 2) { throw 'Expected banner and publisher fixtures 
 $expectedOutput = ($displayBlocks[0].Groups[1].Value + "`n`n" +
     $displayBlocks[1].Groups[1].Value + "`n" +
     ('-' * 72) + "`n`n" +
-    'Welcome to Onyx Open Labs Solution Bootstrapper' + "`n`nPress Enter to exit.").Replace("`r", '')
+    'Welcome to Onyx Open Labs Solution Bootstrapper' + "`n`n" +
+    'Initialize the standard repository folders in the current directory? [y/N]').Replace("`r", '')
 $runtimePath = (Get-Process -Id $PID).Path
 
-foreach ($scenario in @('open-pipe', 'redirected-newline')) {
+foreach ($scenario in @('open-pipe', 'redirected-confirmation')) {
     $startInfo = New-Object System.Diagnostics.ProcessStartInfo
     $startInfo.FileName = $runtimePath
     $startInfo.Arguments = '-NoProfile -File "' + $scriptPath + '"'
+    $startInfo.WorkingDirectory = $targetDirectory
     $startInfo.UseShellExecute = $false
     $startInfo.CreateNoWindow = $true
     $startInfo.RedirectStandardInput = $true
@@ -43,7 +48,7 @@ foreach ($scenario in @('open-pipe', 'redirected-newline')) {
         $null = $child.Start()
         $stdoutTask = $child.StandardOutput.ReadToEndAsync()
         $stderrTask = $child.StandardError.ReadToEndAsync()
-        if ($scenario -eq 'redirected-newline') { $child.StandardInput.WriteLine() }
+        if ($scenario -eq 'redirected-confirmation') { $child.StandardInput.WriteLine('yes') }
         # Keep stdin open deliberately: an unconditional ReadLine would hang here.
         if (-not $child.WaitForExit(5000)) { throw "${scenario}: child exceeded five-second limit." }
         $timer.Stop()
@@ -52,6 +57,9 @@ foreach ($scenario in @('open-pipe', 'redirected-newline')) {
         if ($timer.Elapsed.TotalSeconds -gt 5) { throw "${scenario}: failure was too slow." }
         if ($child.ExitCode -eq 0) { throw "${scenario}: expected unsuccessful process result." }
         if ($stdout -cne $expectedOutput) { throw "${scenario}: display does not match specification/order." }
+        if (Get-ChildItem -LiteralPath $targetDirectory -Force) {
+            throw "${scenario}: redirected input must never write to the target."
+        }
         $events = @($stderr -split '\r?\n' | Where-Object { $_.StartsWith('{') } |
             ForEach-Object { $_ | ConvertFrom-Json })
         if ($events.Count -ne 1) { throw "${scenario}: expected exactly one JSON event." }

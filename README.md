@@ -2,11 +2,11 @@
 A command-line tool for bootstrapping solutions.
 
 Published by Onyx Open Labs under the [MIT License](LICENSE).
-Current app version: **0.3.0** (semantic versioning; independent of engineering standards versions).
+Current app version: **0.4.0** (semantic versioning; independent of engineering standards versions).
 [Onyx Open Labs on GitHub](https://github.com/onyx-open-labs).
 
-The current feature displays the Onyx ASCII banner, publisher and licence information,
-organisation URL and welcome message, then waits for Enter. Solution generation is not yet implemented.
+The bootstrapper displays the Onyx welcome and offers to create the standard repository
+folders in the current working directory.
 
 ## Run
 
@@ -31,9 +31,14 @@ powershell.exe -NoProfile -File .\src\Start-SolutionBootstrapper.ps1
 pwsh -NoProfile -File .\src\Start-SolutionBootstrapper.ps1
 ```
 
-Press Enter to finish. Submitted text acknowledges the welcome and is retained only when logging is enabled. There is no automatic timeout.
-Use a terminal wide enough for the banner. The script does not open a new window,
-create solutions, access the network, launch a browser or modify configuration. Default invocation does not write files.
+Press Enter to finish, or enter `y` or `yes` to initialize the current directory. To scaffold a different
+repository, change to its directory and call the script by its full path. The initializer adds missing
+folders and generates `docs/repository-structure.md`, which explains the layout and optional folders.
+Existing files are preserved, and the guide is the only scaffold file. A path conflict or write failure
+reports an error. Correct the destination and rerun to fill missing items.
+
+Submitted text is retained only when logging is enabled. The prompt waits without a timeout.
+Use a terminal wide enough for the banner. Scaffolding runs offline. [Standard .NET Repository Structure](https://onyxdigital.atlassian.net/wiki/x/C4C6m)
 
 Redirected stdin and hosts without usable console input (including ISE) are unsupported.
 Input failures emit a JSON diagnostic to stderr and a terminating script error; a separate

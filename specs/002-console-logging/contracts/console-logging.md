@@ -47,19 +47,22 @@ The JSON switch introduced in 0.2.0 supplies the structured record for the
 | `event.name` | Type and level | When and what to record |
 | --- | --- | --- |
 | `bootstrapper.session.started` | session, Information | Sequence 1 before display. |
-| `bootstrapper.console.output` | output, Information | Each ordinary output call including blank strings and the Enter instruction. Use stream `output`. |
+| `bootstrapper.console.output` | output, Information | Each ordinary output call including blank strings, the scaffold prompt, and the success confirmation after initialization. Use stream `output`. |
 | `bootstrapper.console.input` | input, Information | One submitted string, including empty Enter. |
 | `bootstrapper.input.failed` | output, Error | Safe compact input diagnostic as `content` with allowlisted `reason` and stream `stderr`. |
-| `bootstrapper.console.output` | output, Error | Authored terminating message on `stderr` after the input diagnostic. |
-| `bootstrapper.session.completed` | session, Information | Once after successful acknowledgement while still active. Set `outcome` to `completed`. |
+| `bootstrapper.scaffold.failed` | output, Error | Safe compact scaffold diagnostic as `content` with stream `stderr`. |
+| `bootstrapper.console.output` | output, Error | Authored terminating message on `stderr` after a diagnostic. |
+| `bootstrapper.session.completed` | session, Information | Once after normal exit or successful scaffolding while still active. Set `outcome` to `completed`. |
 
 Any ordinary script-owned warning uses the output event with level `Warning`
 and its stream. The decoration at the top of the welcome is displayed only.
 Exclude keystrokes, edits, echoes, unrelated terminal activity, host error
 decorations, stack traces and recording-failure warnings.
 
-The current 0.3.0 success sequence contains 14 records. Start precedes 11
-output calls, including four blank strings. One input and one completion follow.
+The default successful exit contains 14 records. Start precedes 11 output calls,
+including four blank strings. One input and one completion follow. An affirmative run
+adds a success output before completion. A scaffold failure logs its diagnostic and
+terminating message without completion.
 Group by `session.id` and order by `sequence`. For each ordinary output append
 its content and a newline, preserving embedded breaks. Keep the submitted
 response separate. Recording never echoes it back to the console.
