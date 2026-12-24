@@ -1,0 +1,4 @@
+# Run self-trace — local diagnostic, read only by the doctor.
+.trace.jsonl
+# Local Companion task journal.
+.spec-context.events.jsonl
